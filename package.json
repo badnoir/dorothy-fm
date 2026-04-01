@@ -1,0 +1,13 @@
+{
+  "name": "dorothyfm",
+  "version": "0.1.0",
+  "description": "A queer audio platform. Friends of Dorothy welcome.",
+  "private": true,
+  "scripts": {
+    "dev": "vercel dev",
+    "deploy": "vercel --prod"
+  },
+  "devDependencies": {
+    "vercel": "^37.0.0"
+  }
+}

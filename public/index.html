@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dorothyfm</title>
+<link rel="preconnect" href="https://api.fontshare.com">
+<link href="https://api.fontshare.com/v2/css?f[]=gambarino@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --acid:    #D4E200;
+  --black:   #0A0A0A;
+  --surface: #141414;
+  --s2:      #1C1C1C;
+  --s3:      #242424;
+  --border:  #272727;
+  --border2: #363636;
+  --white:   #F2F0EA;
+  --muted:   #A8A49C;
+  --dimmed:  #5E5C58;
+  --serif:   'Gambarino-Regular', 'Cormorant Garamond', Georgia, serif;
+  --mono:    'DM Mono', 'Courier New', monospace;
+  --swiss:   'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --bar-h:   72px;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--black);
+  color: var(--white);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 300;
+  min-height: 100vh;
+  overflow-x: hidden;
+  /* leave room for persistent player bar at bottom */
+  padding-bottom: var(--bar-h);
+}
+
+/* noise */
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 9998; opacity: 0.45;
+}
+
+/* ═══════════════════════════════════
+   PERSISTENT PLAYER BAR — always on top
+═══════════════════════════════════ */
+.player-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: var(--bar-h);
+  background: var(--acid);
+  border-top: 1.5px solid var(--black);
+  display: flex; align-items: center;
+  z-index: 9999;
+  padding: 0 24px;
+  gap: 20px;
+}
+
+.player-live-dot {
+  width: 7px; height: 7px;
+  background: var(--black);
+  border-radius: 50%;
+  animation: livepulse 1.8s ease infinite;
+  flex-shrink: 0;
+}
+@keyframes livepulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.3;transform:scale(0.7)} }
+
+.player-label {
+  font-family: var(--swiss);
+  font-size: 8px; font-weight: 700;
+  letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--black); opacity: 0.5;
+  flex-shrink: 0;
+}
+
+.player-info {
+  flex: 1; min-width: 0;
+}
+.player-title {
+  font-family: var(--serif);
+  font-size: 20px; font-weight: 400;
+  color: var(--black); line-height: 1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  letter-spacing: -0.01em;
+}
+.player-by {
+  font-family: var(--mono);
+  font-size: 10px; font-weight: 300;
+  color: rgba(10,10,10,0.55);
+  margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* waveform visualiser */
+.player-viz {
+  display: flex; align-items: center; gap: 2px;
+  width: 80px; flex-shrink: 0;
+}
+.viz-bar {
+  width: 2px; border-radius: 1px;
+  background: rgba(10,10,10,0.3);
+  animation: vizwave 0.9s ease-in-out infinite;
+}
+@keyframes vizwave { 0%,100%{transform:scaleY(1)} 50%{transform:scaleY(0.15)} }
+
+.player-controls {
+  display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+}
+
+.ctrl-btn {
+  background: none; border: none; cursor: pointer;
+  color: var(--black); font-size: 18px;
+  padding: 6px; line-height: 1;
+  transition: opacity 0.12s;
+  display: flex; align-items: center; justify-content: center;
+}
+.ctrl-btn:hover { opacity: 0.5; }
+
+.ctrl-play {
+  width: 38px; height: 38px;
+  background: var(--black); color: var(--acid);
+  border-radius: 50%; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.ctrl-play:hover { background: var(--s2); }
+
+.player-progress {
+  flex: 0 0 160px;
+  display: flex; flex-direction: column; gap: 5px;
+}
+.progress-track {
+  height: 2px; background: rgba(10,10,10,0.2);
+  cursor: pointer; position: relative;
+}
+.progress-fill {
+  height: 100%; background: var(--black);
+  width: 35%; transition: width 0.5s linear;
+}
+.progress-times {
+  display: flex; justify-content: space-between;
+  font-family: var(--mono); font-size: 9px; font-weight: 300;
+  color: rgba(10,10,10,0.45);
+}
+
+.player-shuffle {
+  font-family: var(--swiss);
+  font-size: 8px; font-weight: 700;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--black); opacity: 0.45;
+  cursor: pointer; flex-shrink: 0;
+  background: none; border: none;
+  padding: 6px 10px;
+  border: 1px solid rgba(10,10,10,0.2);
+  transition: all 0.15s;
+}
+.player-shuffle:hover { opacity: 1; border-color: var(--black); }
+
+/* hidden audio element */
+#audioEl { display: none; }
+
+/* ═══════════════════════════════════
+   MARQUEE
+═══════════════════════════════════ */
+.marquee-bar {
+  background: var(--acid);
+  color: var(--black);
+  padding: 6px 0;
+  overflow: hidden; white-space: nowrap;
+  border-bottom: 1.5px solid var(--black);
+}
+.marquee-inner {
+  display: inline-block;
+  animation: mq 28s linear infinite;
+  font-family: var(--swiss);
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 0.2em; text-transform: uppercase;
+}
+@keyframes mq { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+/* ═══════════════════════════════════
+   HEADER
+═══════════════════════════════════ */
+header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 16px 32px;
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 100;
+  background: var(--black);
+}
+
+.wordmark {
+  font-family: var(--serif);
+  font-size: 28px; font-weight: 400;
+  color: var(--white); text-decoration: none;
+  letter-spacing: -0.01em; line-height: 1;
+  display: flex; align-items: center;
+}
+.wordmark .pill {
+  background: var(--acid); color: var(--black);
+  font-family: var(--swiss); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; padding: 3px 8px 2px;
+  margin-left: 5px; line-height: 1.5;
+  vertical-align: middle; position: relative; top: -1px;
+}
+
+nav {
+  display: flex; gap: 0;
+  border: 1px solid var(--border);
+}
+.nav-item {
+  font-family: var(--swiss);
+  font-size: 9px; font-weight: 700;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--dimmed); text-decoration: none;
+  padding: 8px 16px;
+  border-right: 1px solid var(--border);
+  transition: all 0.12s;
+}
+.nav-item:last-child { border-right: none; }
+.nav-item:hover { color: var(--white); background: var(--surface); }
+.nav-item.active { color: var(--acid); }
+
+.header-right {
+  display: flex; justify-content: flex-end;
+}
+.submit-btn {
+  background: var(--acid); color: var(--black);
+  border: none; padding: 8px 18px;
+  font-family: var(--swiss); font-size: 9px; font-weight: 700;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  cursor: pointer; transition: all 0.12s; text-decoration: none;
+  display: inline-block;
+}
+.submit-btn:hover { background: var(--white); }
+
+/* ═══════════════════════════════════
+   HERO — editorial split
+═══════════════════════════════════ */
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--border);
+  min-height: 56vh;
+}
+
+.hero-feature {
+  border-right: 1px solid var(--border);
+  position: relative; overflow: hidden;
+  cursor: pointer;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 28px;
+  min-height: 400px;
+  background: var(--surface);
+}
+
+/* simulated cover art gradient placeholder */
+.hero-feature::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, #1A1A00 0%, #2A2800 40%, #0A0A0A 100%);
+  z-index: 0;
+}
+.hero-feature::after {
+  content: '';
+  position: absolute; bottom: 0; left: 0; right: 0; height: 60%;
+  background: linear-gradient(to top, rgba(10,10,10,0.95) 0%, transparent 100%);
+  z-index: 1;
+}
+
+.hero-cover-art {
+  position: absolute; inset: 0; z-index: 0;
+  background: linear-gradient(135deg, #1E1C00, #0F1A00, #001010);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--serif);
+  font-size: 120px; color: rgba(212,226,0,0.06);
+  letter-spacing: -0.04em;
+  user-select: none;
+}
+
+.hero-feature-content { position: relative; z-index: 2; }
+
+.hero-format-tag {
+  display: inline-block;
+  background: var(--acid); color: var(--black);
+  font-family: var(--swiss); font-size: 8px; font-weight: 700;
+  letter-spacing: 0.2em; text-transform: uppercase;
+  padding: 3px 8px; margin-bottom: 10px;
+}
+
+.hero-feature-title {
+  font-family: var(--serif);
+  font-size: clamp(28px, 3.5vw, 48px);
+  font-weight: 400; color: var(--white);
+  line-height: 1.0; letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+.hero-feature-title em { font-style: italic; color: var(--acid); }
+
+.hero-feature-by {
+  font-family: var(--mono);
+  font-size: 11px; font-weight: 300;
+  color: var(--muted); margin-bottom: 16px;
+}
+
+.hero-play-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: none; border: 1px solid rgba(242,240,234,0.3);
+  color: var(--white); padding: 8px 16px;
+  font-family: var(--swiss); font-size: 9px; font-weight: 700;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  cursor: pointer; transition: all 0.15s;
+}
+.hero-play-btn:hover { background: var(--acid); color: var(--black); border-color: var(--acid); }
+
+/* hero right: stack of 3 secondary features */
+.hero-stack {
+  display: grid;
+  grid-template-rows: 1fr 1fr 1fr;
+}
+
+.hero-stack-item {
+  border-bottom: 1px solid var(--border);
+  padding: 20px 24px;
+  display: flex; align-items: center; gap: 16px;
+  cursor: pointer; transition: background 0.12s;
+}
+.hero-stack-item:last-child { border-bottom: none; }
+.hero-stack-item:hover { background: var(--surface); }
+
+.stack-thumb {
+  width: 56px; height: 56px; flex-shrink: 0;
+  background: var(--s2);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--serif); font-size: 28px;
+  color: rgba(212,226,0,0.2);
+  border: 1px solid var(--border);
+  position: relative; overflow: hidden;
+}
+
+.stack-tag {
+  font-family: var(--swiss); font-size: 8px; font-weight: 700;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--dimmed); margin-bottom: 4px;
+}
+.stack-title {
+  font-family: var(--serif);
+  font-size: 18px; font-weight: 400;
+  color: var(--white); line-height: 1.1; letter-spacing: -0.01em;
+  margin-bottom: 3px;
+}
+.stack-by {
+  font-family: var(--mono); font-size: 10px; font-weight: 300;
+  color: var(--dimmed);
+}
+.stack-play {
+  margin-left: auto; flex-shrink: 0;
+  width: 32px; height: 32px;
+  border: 1px solid var(--border2);
+  background: none; color: var(--dimmed);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 10px;
+  transition: all 0.12s;
+}
+.stack-play:hover { background: var(--acid); color: var(--black); border-color: var(--acid); }
+
+/* ═══════════════════════════════════
+   SECTION RULE
+═══════════════════════════════════ */
+.section-rule {
+  display: flex; align-items: center;
+  padding: 16px 32px;
+  border-bottom: 1px solid var(--border);
+  gap: 16px;
+}
+.section-rule-label {
+  font-family: var(--swiss);
+  font-size: 9px; font-weight: 700;
+  letter-spacing: 0.24em; text-transform: uppercase;
+  color: var(--dimmed); white-space: nowrap;
+}
+.section-rule-line { flex: 1; height: 1px; background: var(--border); }
+.section-rule-action {
+  font-family: var(--swiss);
+  font-size: 9px; font-weight: 700;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--dimmed); cursor: pointer; white-space: nowrap;
+  background: none; border: none; transition: color 0.12s;
+}
+.section-rule-action:hover { color: var(--acid); }
+
+/* ═══════════════════════════════════
+   SHOW GRID — Aa Magazine column grid
+═══════════════════════════════════ */
+.show-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-left: 1px solid var(--border);
+}
+
+.show-card {
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer; transition: background 0.12s;
+  position: relative; overflow: hidden;
+}
+.show-card:hover { background: var(--surface); }
+.show-card:hover .show-card-play { opacity: 1; }
+
+.show-card-art {
+  width: 100%;
+  padding-bottom: 100%; /* square */
+  background: var(--s2);
+  position: relative; overflow: hidden;
+  border-bottom: 1px solid var(--border);
+}
+
+/* each card gets a unique acid-tinted gradient */
+.show-card:nth-child(4n+1) .show-card-art { background: linear-gradient(135deg,#141400,#1A1A00); }
+.show-card:nth-child(4n+2) .show-card-art { background: linear-gradient(135deg,#0A140A,#0F1A0F); }
+.show-card:nth-child(4n+3) .show-card-art { background: linear-gradient(135deg,#14100A,#1A1400); }
+.show-card:nth-child(4n+4) .show-card-art { background: linear-gradient(135deg,#0A0A14,#10101E); }
+
+.show-card-art-label {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--serif); font-size: 52px;
+  color: rgba(212,226,0,0.08); user-select: none;
+  letter-spacing: -0.04em;
+}
+
+.show-card-play {
+  position: absolute; bottom: 10px; right: 10px;
+  width: 36px; height: 36px;
+  background: var(--acid); color: var(--black);
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; opacity: 0; transition: opacity 0.15s;
+}
+
+.show-card-body { padding: 14px 16px 16px; }
+
+.show-card-tag {
+  font-family: var(--swiss); font-size: 8px; font-weight: 700;
+  letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--dimmed); margin-bottom: 5px;
+}
+.show-card-title {
+  font-family: var(--serif); font-size: 18px; font-weight: 400;
+  color: var(--white); line-height: 1.1; letter-spacing: -0.01em;
+  margin-bottom: 4px;
+}
+.show-card-by {
+  font-family: var(--mono); font-size: 10px; font-weight: 300;
+  color: var(--dimmed); margin-bottom: 8px;
+}
+.show-card-meta {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.show-card-dur {
+  font-family: var(--mono); font-size: 10px; font-weight: 300;
+  color: var(--dimmed);
+}
+.show-card-tags {
+  display: flex; gap: 4px;
+}
+.show-card-chip {
+  font-family: var(--swiss); font-size: 8px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  border: 1px solid var(--border2); color: var(--dimmed);
+  padding: 2px 6px;
+}
+
+/* ═══════════════════════════════════
+   EDITORIAL BAND — full-width feature
+═══════════════════════════════════ */
+.editorial-band {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.editorial-main {
+  border-right: 1px solid var(--border);
+  padding: 40px 40px;
+  background: var(--surface);
+  position: relative; overflow: hidden;
+}
+.editorial-main::before {
+  content: 'editorial';
+  position: absolute; bottom: -20px; right: -10px;
+  font-family: var(--serif); font-size: 110px;
+  color: rgba(212,226,0,0.04); letter-spacing: -0.04em;
+  pointer-events: none; user-select: none; line-height: 1;
+}
+
+.editorial-eyebrow {
+  font-family: var(--swiss); font-size: 9px; font-weight: 700;
+  letter-spacing: 0.24em; text-transform: uppercase;
+  color: var(--acid); margin-bottom: 14px;
+}
+.editorial-title {
+  font-family: var(--serif); font-size: clamp(28px, 3vw, 44px);
+  font-weight: 400; color: var(--white); line-height: 1.0;
+  letter-spacing: -0.02em; margin-bottom: 16px;
+}
+.editorial-title em { font-style: italic; color: var(--acid); }
+
+.editorial-body {
+  font-family: var(--mono); font-size: 13px; font-weight: 300;
+  color: var(--muted); line-height: 1.85; max-width: 480px;
+  margin-bottom: 24px;
+}
+.editorial-body strong { color: var(--white); font-weight: 400; }
+
+.editorial-side {
+  padding: 32px 28px;
+  display: flex; flex-direction: column; gap: 0;
+}
+
+.sidebar-show {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  display: flex; align-items: center; gap: 12px;
+  transition: background 0.12s;
+}
+.sidebar-show:last-child { border-bottom: none; }
+.sidebar-show:hover .sidebar-show-title { color: var(--acid); }
+
+.sidebar-num {
+  font-family: var(--mono); font-size: 10px; font-weight: 300;
+  color: var(--dimmed); flex-shrink: 0; width: 20px;
+}
+.sidebar-show-info { flex: 1; min-width: 0; }
+.sidebar-show-title {
+  font-family: var(--serif); font-size: 16px;
+  color: var(--white); line-height: 1.1; transition: color 0.12s;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sidebar-show-by {
+  font-family: var(--mono); font-size: 10px; font-weight: 300;
+  color: var(--dimmed); margin-top: 2px;
+}
+.sidebar-play {
+  width: 28px; height: 28px; flex-shrink: 0;
+  border: 1px solid var(--border2); background: none;
+  color: var(--dimmed); font-size: 9px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all 0.12s;
+}
+.sidebar-play:hover { background: var(--acid); color: var(--black); border-color: var(--acid); }
+
+/* ═══════════════════════════════════
+   PLAYLIST SECTION
+═══════════════════════════════════ */
+.playlist-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+}
+
+.pl-card {
+  border-right: 1px solid var(--border);
+  padding: 24px;
+  cursor: pointer; transition: background 0.12s;
+}
+.pl-card:hover { background: var(--surface); }
+
+.pl-card-header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 16px;
+}
+.pl-card-title {
+  font-family: var(--serif); font-size: 22px; font-weight: 400;
+  color: var(--white); letter-spacing: -0.01em; line-height: 1.1;
+}
+.pl-card-by {
+  font-family: var(--mono); font-size: 10px; font-weight: 300;
+  color: var(--dimmed); margin-top: 4px;
+}
+.pl-card-count {
+  font-family: var(--mono); font-size: 10px; font-weight: 300;
+  color: var(--dimmed); flex-shrink: 0;
+}
+
+.pl-track-list { display: flex; flex-direction: column; gap: 0; }
+.pl-track-item {
+  display: flex; align-items: baseline; gap: 10px;
+  padding: 7px 0; border-bottom: 1px solid var(--border);
+}
+.pl-track-item:last-child { border-bottom: none; }
+.pl-track-n {
+  font-family: var(--mono); font-size: 10px; font-weight: 300;
+  color: var(--dimmed); width: 14px; flex-shrink: 0; text-align: right;
+}
+.pl-track-name {
+  font-family: var(--serif); font-size: 14px; color: var(--white);
+  flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pl-track-artist {
+  font-family: var(--mono); font-size: 10px; font-weight: 300;
+  color: var(--dimmed); flex-shrink: 0;
+}
+
+/* ═══════════════════════════════════
+   FOOTER
+═══════════════════════════════════ */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 20px 32px;
+  display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface);
+}
+.footer-left { display: flex; align-items: center; gap: 24px; }
+.footer-logo {
+  font-family: var(--serif); font-size: 20px; color: var(--white);
+  display: flex; align-items: center;
+}
+.footer-logo .pill {
+  background: var(--acid); color: var(--black);
+  font-family: var(--swiss); font-size: 9px; font-weight: 700;
+  letter-spacing: 0.1em; padding: 2px 6px 1px;
+  margin-left: 4px; line-height: 1.5;
+}
+.footer-links {
+  display: flex; gap: 20px;
+}
+.footer-link {
+  font-family: var(--swiss); font-size: 9px; font-weight: 700;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--dimmed); text-decoration: none; transition: color 0.12s;
+}
+.footer-link:hover { color: var(--acid); }
+.footer-copy {
+  font-family: var(--mono); font-size: 10px; font-weight: 300;
+  color: var(--dimmed);
+}
+
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero-stack { display: none; }
+  .show-grid { grid-template-columns: repeat(2, 1fr); }
+  .editorial-band { grid-template-columns: 1fr; }
+  .editorial-side { display: none; }
+  .playlist-row { grid-template-columns: 1fr; }
+  header { grid-template-columns: 1fr 1fr; padding: 12px 20px; }
+  nav { display: none; }
+  .player-progress { display: none; }
+  .player-viz { display: none; }
+}
+</style>
+</head>
+<body>
+
+<audio id="audioEl"></audio>
+
+<!-- ══ MARQUEE ══ -->
+<div class="marquee-bar">
+  <span class="marquee-inner">
+    ✦ dorothyfm — queer audio platform ✦ podcasts ✦ dj sets ✦ video essays ✦ playlists ✦ friends of dorothy ✦ no place like home ✦ dorothyfm — queer audio platform ✦ podcasts ✦ dj sets ✦ video essays ✦ playlists ✦ friends of dorothy ✦ no place like home ✦&nbsp;
+  </span>
+</div>
+
+<!-- ══ HEADER ══ -->
+<header>
+  <a class="wordmark" href="#">dorothy<span class="pill">fm</span></a>
+  <nav>
+    <a class="nav-item active" href="/">shows</a>
+    <a class="nav-item" href="/#playlists</a>
+    <a class="nav-item" href="/#archive</a>
+    <a class="nav-item" href="/#about</a>
+  </nav>
+  <div class="header-right">
+    <a class="submit-btn" href="/submit">submit your work →</a>
+  </div>
+</header>
+
+<!-- ══ HERO ══ -->
+<section class="hero">
+
+  <!-- featured show -->
+  <div class="hero-feature" onclick="playShow(0)">
+    <div class="hero-cover-art">♫</div>
+    <div class="hero-feature-content">
+      <span class="hero-format-tag">dj set</span>
+      <div class="hero-feature-title">Somewhere Over<br>the <em>Dancefloor</em></div>
+      <div class="hero-feature-by">by Yolanda Cristóbal · 1hr 42min</div>
+      <button class="hero-play-btn" onclick="playShow(0);event.stopPropagation()">
+        ▷ play now
+      </button>
+    </div>
+  </div>
+
+  <!-- secondary stack -->
+  <div class="hero-stack">
+    <div class="hero-stack-item" onclick="playShow(1)">
+      <div class="stack-thumb">◉</div>
+      <div>
+        <div class="stack-tag">podcast</div>
+        <div class="stack-title">Being Trans in the Archive</div>
+        <div class="stack-by">Mx. Soleil Park · 54min</div>
+      </div>
+      <button class="stack-play" onclick="playShow(1);event.stopPropagation()">▷</button>
+    </div>
+    <div class="hero-stack-item" onclick="playShow(2)">
+      <div class="stack-thumb">▣</div>
+      <div>
+        <div class="stack-tag">video essay</div>
+        <div class="stack-title">Judy Garland Knew</div>
+        <div class="stack-by">Céleste Amir · 28min</div>
+      </div>
+      <button class="stack-play" onclick="playShow(2);event.stopPropagation()">▷</button>
+    </div>
+    <div class="hero-stack-item" onclick="playShow(3)">
+      <div class="stack-thumb">∿</div>
+      <div>
+        <div class="stack-tag">field recording</div>
+        <div class="stack-title">Noise at the Margins</div>
+        <div class="stack-by">Theo Nakamura · 18min</div>
+      </div>
+      <button class="stack-play" onclick="playShow(3);event.stopPropagation()">▷</button>
+    </div>
+  </div>
+</section>
+
+<!-- ══ RECENT SHOWS ══ -->
+<div class="section-rule">
+  <span class="section-rule-label">recent shows</span>
+  <div class="section-rule-line"></div>
+  <button class="section-rule-action">view all →</button>
+</div>
+
+<div class="show-grid">
+
+  <div class="show-card" onclick="playShow(4)">
+    <div class="show-card-art">
+      <div class="show-card-art-label">♫</div>
+      <button class="show-card-play" onclick="playShow(4);event.stopPropagation()">▷</button>
+    </div>
+    <div class="show-card-body">
+      <div class="show-card-tag">dj set</div>
+      <div class="show-card-title">Acid House for the Sad Girls</div>
+      <div class="show-card-by">DJ Mariposa</div>
+      <div class="show-card-meta">
+        <span class="show-card-dur">1hr 12min</span>
+        <div class="show-card-tags">
+          <span class="show-card-chip">club</span>
+          <span class="show-card-chip">acid</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="show-card" onclick="playShow(5)">
+    <div class="show-card-art">
+      <div class="show-card-art-label">◉</div>
+      <button class="show-card-play" onclick="playShow(5);event.stopPropagation()">▷</button>
+    </div>
+    <div class="show-card-body">
+      <div class="show-card-tag">podcast</div>
+      <div class="show-card-title">My Mother's Kitchen Radio</div>
+      <div class="show-card-by">Fatima Al-Rashid</div>
+      <div class="show-card-meta">
+        <span class="show-card-dur">41min</span>
+        <div class="show-card-tags">
+          <span class="show-card-chip">diaspora</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="show-card" onclick="playShow(6)">
+    <div class="show-card-art">
+      <div class="show-card-art-label">∿</div>
+      <button class="show-card-play" onclick="playShow(6);event.stopPropagation()">▷</button>
+    </div>
+    <div class="show-card-body">
+      <div class="show-card-tag">radio show</div>
+      <div class="show-card-title">Frequency: Queer Latinx</div>
+      <div class="show-card-by">La Bruja FM</div>
+      <div class="show-card-meta">
+        <span class="show-card-dur">2hr 05min</span>
+        <div class="show-card-tags">
+          <span class="show-card-chip">radio</span>
+          <span class="show-card-chip">live</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="show-card" onclick="playShow(7)">
+    <div class="show-card-art">
+      <div class="show-card-art-label">▣</div>
+      <button class="show-card-play" onclick="playShow(7);event.stopPropagation()">▷</button>
+    </div>
+    <div class="show-card-body">
+      <div class="show-card-tag">video essay</div>
+      <div class="show-card-title">The Rave That Never Ended</div>
+      <div class="show-card-by">Sam Osei-Bonsu</div>
+      <div class="show-card-meta">
+        <span class="show-card-dur">34min</span>
+        <div class="show-card-tags">
+          <span class="show-card-chip">history</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="show-card" onclick="playShow(8)">
+    <div class="show-card-art">
+      <div class="show-card-art-label">♫</div>
+      <button class="show-card-play" onclick="playShow(8);event.stopPropagation()">▷</button>
+    </div>
+    <div class="show-card-body">
+      <div class="show-card-tag">dj set</div>
+      <div class="show-card-title">Slow Burn: A Cruising Mixtape</div>
+      <div class="show-card-by">Kofi Mensah</div>
+      <div class="show-card-meta">
+        <span class="show-card-dur">58min</span>
+        <div class="show-card-tags">
+          <span class="show-card-chip">hyperpop</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="show-card" onclick="playShow(9)">
+    <div class="show-card-art">
+      <div class="show-card-art-label">◎</div>
+      <button class="show-card-play" onclick="playShow(9);event.stopPropagation()">▷</button>
+    </div>
+    <div class="show-card-body">
+      <div class="show-card-tag">podcast</div>
+      <div class="show-card-title">Body Autonomy Radio</div>
+      <div class="show-card-by">Priya Srinivasan</div>
+      <div class="show-card-meta">
+        <span class="show-card-dur">1hr 08min</span>
+        <div class="show-card-tags">
+          <span class="show-card-chip">trans</span>
+          <span class="show-card-chip">health</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="show-card" onclick="playShow(10)">
+    <div class="show-card-art">
+      <div class="show-card-art-label">∿</div>
+      <button class="show-card-play" onclick="playShow(10);event.stopPropagation()">▷</button>
+    </div>
+    <div class="show-card-body">
+      <div class="show-card-tag">field recording</div>
+      <div class="show-card-title">Sounds from the March</div>
+      <div class="show-card-by">collective noise</div>
+      <div class="show-card-meta">
+        <span class="show-card-dur">22min</span>
+        <div class="show-card-tags">
+          <span class="show-card-chip">politics</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="show-card" onclick="playShow(11)">
+    <div class="show-card-art">
+      <div class="show-card-art-label">♫</div>
+      <button class="show-card-play" onclick="playShow(11);event.stopPropagation()">▷</button>
+    </div>
+    <div class="show-card-body">
+      <div class="show-card-tag">dj set</div>
+      <div class="show-card-title">Rainbow Rave: Vol. VII</div>
+      <div class="show-card-by">DJ Spectrum</div>
+      <div class="show-card-meta">
+        <span class="show-card-dur">1hr 55min</span>
+        <div class="show-card-tags">
+          <span class="show-card-chip">cumbia</span>
+          <span class="show-card-chip">tribal</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══ EDITORIAL BAND ══ -->
+<div class="section-rule">
+  <span class="section-rule-label">from the editors</span>
+  <div class="section-rule-line"></div>
+</div>
+
+<div class="editorial-band">
+  <div class="editorial-main">
+    <div class="editorial-eyebrow">✦ editor's note — vol. i</div>
+    <h2 class="editorial-title">A radio station<br>is a <em>promise.</em></h2>
+    <p class="editorial-body">
+      dorothyfm exists because <strong>queer audio has always existed</strong> — in the pirate stations,
+      the community centres, the cassette tapes passed hand to hand.
+      we're not inventing something new. we're building a home for what was
+      already there. every submission is a brick in that road.
+    </p>
+    <button class="hero-play-btn">read more →</button>
+  </div>
+  <div class="editorial-side">
+    <div class="sidebar-show" onclick="playShow(1)">
+      <span class="sidebar-num">01</span>
+      <div class="sidebar-show-info">
+        <div class="sidebar-show-title">Being Trans in the Archive</div>
+        <div class="sidebar-show-by">Mx. Soleil Park · podcast · 54min</div>
+      </div>
+      <button class="sidebar-play" onclick="playShow(1);event.stopPropagation()">▷</button>
+    </div>
+    <div class="sidebar-show" onclick="playShow(2)">
+      <span class="sidebar-num">02</span>
+      <div class="sidebar-show-info">
+        <div class="sidebar-show-title">Judy Garland Knew</div>
+        <div class="sidebar-show-by">Céleste Amir · video essay · 28min</div>
+      </div>
+      <button class="sidebar-play" onclick="playShow(2);event.stopPropagation()">▷</button>
+    </div>
+    <div class="sidebar-show" onclick="playShow(5)">
+      <span class="sidebar-num">03</span>
+      <div class="sidebar-show-info">
+        <div class="sidebar-show-title">My Mother's Kitchen Radio</div>
+        <div class="sidebar-show-by">Fatima Al-Rashid · podcast · 41min</div>
+      </div>
+      <button class="sidebar-play" onclick="playShow(5);event.stopPropagation()">▷</button>
+    </div>
+    <div class="sidebar-show" onclick="playShow(6)">
+      <span class="sidebar-num">04</span>
+      <div class="sidebar-show-info">
+        <div class="sidebar-show-title">Frequency: Queer Latinx</div>
+        <div class="sidebar-show-by">La Bruja FM · radio · 2hr 05min</div>
+      </div>
+      <button class="sidebar-play" onclick="playShow(6);event.stopPropagation()">▷</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PLAYLISTS ══ -->
+<div class="section-rule">
+  <span class="section-rule-label">listener playlists</span>
+  <div class="section-rule-line"></div>
+  <button class="section-rule-action">view all →</button>
+</div>
+
+<div class="playlist-row">
+  <div class="pl-card">
+    <div class="pl-card-header">
+      <div>
+        <div class="pl-card-title">crying in the club,<br>but make it healing</div>
+        <div class="pl-card-by">by Rosa Teixeira</div>
+      </div>
+      <span class="pl-card-count">12 tracks</span>
+    </div>
+    <div class="pl-track-list">
+      <div class="pl-track-item"><span class="pl-track-n">1</span><span class="pl-track-name">Vogue</span><span class="pl-track-artist">Madonna</span></div>
+      <div class="pl-track-item"><span class="pl-track-n">2</span><span class="pl-track-name">I Feel Love</span><span class="pl-track-artist">Donna Summer</span></div>
+      <div class="pl-track-item"><span class="pl-track-n">3</span><span class="pl-track-name">Born This Way</span><span class="pl-track-artist">Lady Gaga</span></div>
+      <div class="pl-track-item"><span class="pl-track-n">4</span><span class="pl-track-name">Finally</span><span class="pl-track-artist">CeCe Peniston</span></div>
+    </div>
+  </div>
+  <div class="pl-card">
+    <div class="pl-card-header">
+      <div>
+        <div class="pl-card-title">pre-rave, post-<br>breakup rituals</div>
+        <div class="pl-card-by">by anonymous</div>
+      </div>
+      <span class="pl-card-count">9 tracks</span>
+    </div>
+    <div class="pl-track-list">
+      <div class="pl-track-item"><span class="pl-track-n">1</span><span class="pl-track-name">Windowlicker</span><span class="pl-track-artist">Aphex Twin</span></div>
+      <div class="pl-track-item"><span class="pl-track-n">2</span><span class="pl-track-name">Teardrop</span><span class="pl-track-artist">Massive Attack</span></div>
+      <div class="pl-track-item"><span class="pl-track-n">3</span><span class="pl-track-name">Strange Fruit</span><span class="pl-track-artist">Nina Simone</span></div>
+      <div class="pl-track-item"><span class="pl-track-n">4</span><span class="pl-track-name">Untitled</span><span class="pl-track-artist">Björk</span></div>
+    </div>
+  </div>
+  <div class="pl-card">
+    <div class="pl-card-header">
+      <div>
+        <div class="pl-card-title">songs my abuela<br>never got to hear</div>
+        <div class="pl-card-by">by Marco Delgado</div>
+      </div>
+      <span class="pl-card-count">16 tracks</span>
+    </div>
+    <div class="pl-track-list">
+      <div class="pl-track-item"><span class="pl-track-n">1</span><span class="pl-track-name">La Llorona</span><span class="pl-track-artist">Chavela Vargas</span></div>
+      <div class="pl-track-item"><span class="pl-track-n">2</span><span class="pl-track-name">Cucurrucucú Paloma</span><span class="pl-track-artist">Caetano Veloso</span></div>
+      <div class="pl-track-item"><span class="pl-track-n">3</span><span class="pl-track-name">Lido Shuffle</span><span class="pl-track-artist">Boz Scaggs</span></div>
+      <div class="pl-track-item"><span class="pl-track-n">4</span><span class="pl-track-name">Ne Me Quitte Pas</span><span class="pl-track-artist">Jacques Brel</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FOOTER ══ -->
+<footer>
+  <div class="footer-left">
+    <div class="footer-logo">dorothy<span class="pill">fm</span></div>
+    <div class="footer-links">
+      <a class="footer-link" href="/submit">submit</a>
+      <a class="footer-link" href="/#archive</a>
+      <a class="footer-link" href="/#about</a>
+      <a class="footer-link" href="mailto:submit@dorothy.fm">contact</a>
+    </div>
+  </div>
+  <span class="footer-copy">© 2026 dorothyfm — a queer audio platform</span>
+</footer>
+
+<!-- ══ PERSISTENT PLAYER BAR ══ -->
+<div class="player-bar" id="playerBar">
+  <div class="player-live-dot" id="liveDot"></div>
+  <div class="player-label">now playing</div>
+
+  <div class="player-info">
+    <div class="player-title" id="playerTitle">Somewhere Over the Dancefloor</div>
+    <div class="player-by" id="playerBy">Yolanda Cristóbal · dj set · 1hr 42min</div>
+  </div>
+
+  <div class="player-viz" id="playerViz"></div>
+
+  <div class="player-controls">
+    <button class="ctrl-btn" onclick="prevShow()" title="previous">⟨</button>
+    <button class="ctrl-play" id="playPauseBtn" onclick="togglePlay()">▷</button>
+    <button class="ctrl-btn" onclick="nextShow()" title="next">⟩</button>
+  </div>
+
+  <div class="player-progress">
+    <div class="progress-track" onclick="scrub(event)">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-times">
+      <span id="timeEl">0:00</span>
+      <span id="durationEl">—</span>
+    </div>
+  </div>
+
+  <button class="player-shuffle" onclick="shufflePlay()" title="play random show">
+    ⇌ random
+  </button>
+</div>
+
+<script>
+// ── SHOW DATA (sample — in production these come from your backend) ──
+const shows = [
+  { title: 'Somewhere Over the Dancefloor', by: 'Yolanda Cristóbal', format: 'dj set', dur: '1hr 42min',
+    // Demo: use a freely streamable audio source
+    src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' },
+  { title: 'Being Trans in the Archive', by: 'Mx. Soleil Park', format: 'podcast', dur: '54min',
+    src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3' },
+  { title: 'Judy Garland Knew', by: 'Céleste Amir', format: 'video essay', dur: '28min',
+    src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3' },
+  { title: 'Noise at the Margins', by: 'Theo Nakamura', format: 'field recording', dur: '18min',
+    src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3' },
+  { title: 'Acid House for the Sad Girls', by: 'DJ Mariposa', format: 'dj set', dur: '1hr 12min',
+    src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3' },
+  { title: 'My Mother\'s Kitchen Radio', by: 'Fatima Al-Rashid', format: 'podcast', dur: '41min',
+    src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3' },
+  { title: 'Frequency: Queer Latinx', by: 'La Bruja FM', format: 'radio show', dur: '2hr 05min',
+    src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3' },
+  { title: 'The Rave That Never Ended', by: 'Sam Osei-Bonsu', format: 'video essay', dur: '34min',
+    src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3' },
+  { title: 'Slow Burn: A Cruising Mixtape', by: 'Kofi Mensah', format: 'dj set', dur: '58min',
+    src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-9.mp3' },
+  { title: 'Body Autonomy Radio', by: 'Priya Srinivasan', format: 'podcast', dur: '1hr 08min',
+    src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3' },
+  { title: 'Sounds from the March', by: 'collective noise', format: 'field recording', dur: '22min',
+    src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-11.mp3' },
+  { title: 'Rainbow Rave: Vol. VII', by: 'DJ Spectrum', format: 'dj set', dur: '1hr 55min',
+    src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-12.mp3' },
+];
+
+const audio = document.getElementById('audioEl');
+let currentIdx = 0;
+let isPlaying = false;
+
+// Build waveform visualiser bars
+const viz = document.getElementById('playerViz');
+for(let i=0;i<20;i++){
+  const b=document.createElement('div');
+  b.className='viz-bar';
+  b.style.height=(4+Math.random()*18)+'px';
+  b.style.animationDelay=(Math.random()*0.9)+'s';
+  b.style.animationDuration=(0.5+Math.random()*0.7)+'s';
+  viz.appendChild(b);
+}
+
+function updatePlayerUI(idx){
+  const s = shows[idx];
+  document.getElementById('playerTitle').textContent = s.title;
+  document.getElementById('playerBy').textContent = s.by + ' · ' + s.format + ' · ' + s.dur;
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('timeEl').textContent = '0:00';
+  document.getElementById('durationEl').textContent = '—';
+}
+
+function playShow(idx){
+  currentIdx = idx;
+  const s = shows[idx];
+  audio.src = s.src;
+  audio.play().then(()=>{
+    isPlaying = true;
+    document.getElementById('playPauseBtn').textContent = '⏸';
+    // animate viz bars faster
+    document.querySelectorAll('.viz-bar').forEach(b=>{
+      b.style.animationDuration = (0.3+Math.random()*0.5)+'s';
+    });
+  }).catch(()=>{
+    // autoplay blocked — still update UI
+    isPlaying = false;
+  });
+  updatePlayerUI(idx);
+}
+
+function togglePlay(){
+  if(audio.src===''){playShow(currentIdx);return;}
+  if(isPlaying){
+    audio.pause();
+    isPlaying=false;
+    document.getElementById('playPauseBtn').textContent='▷';
+    document.querySelectorAll('.viz-bar').forEach(b=>{
+      b.style.animationDuration=(1+Math.random()*0.8)+'s';
+    });
+  } else {
+    audio.play();
+    isPlaying=true;
+    document.getElementById('playPauseBtn').textContent='⏸';
+    document.querySelectorAll('.viz-bar').forEach(b=>{
+      b.style.animationDuration=(0.3+Math.random()*0.5)+'s';
+    });
+  }
+}
+
+function nextShow(){
+  playShow((currentIdx+1) % shows.length);
+}
+function prevShow(){
+  playShow((currentIdx - 1 + shows.length) % shows.length);
+}
+function shufflePlay(){
+  let idx;
+  do { idx = Math.floor(Math.random()*shows.length); } while(idx===currentIdx);
+  playShow(idx);
+}
+
+// progress bar
+audio.addEventListener('timeupdate',()=>{
+  if(!audio.duration) return;
+  const pct = (audio.currentTime/audio.duration)*100;
+  document.getElementById('progressFill').style.width = pct+'%';
+  document.getElementById('timeEl').textContent = fmt(audio.currentTime);
+  document.getElementById('durationEl').textContent = fmt(audio.duration);
+});
+audio.addEventListener('ended', nextShow);
+
+function fmt(s){
+  const m=Math.floor(s/60);
+  return m+':'+String(Math.floor(s%60)).padStart(2,'0');
+}
+
+function scrub(e){
+  const rect=e.currentTarget.getBoundingClientRect();
+  const pct=(e.clientX-rect.left)/rect.width;
+  if(audio.duration) audio.currentTime=pct*audio.duration;
+}
+
+// Start with a random show on load
+window.addEventListener('load',()=>{
+  const randomIdx = Math.floor(Math.random()*shows.length);
+  updatePlayerUI(randomIdx);
+  currentIdx = randomIdx;
+  // don't autoplay on load (browser policy), just prime it
+  audio.src = shows[randomIdx].src;
+});
+</script>
+</body>
+</html>
